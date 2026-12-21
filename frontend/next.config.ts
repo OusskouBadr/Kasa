@@ -1,9 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
   turbopack: {
     rules: {
       "*.css": {
@@ -11,6 +8,18 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+
+  images: {
+    qualities: [75, 90],
+
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "s3-eu-west-1.amazonaws.com",
+        pathname: "/course.oc-static.com/projects/front-end-kasa-project/**",
+      },
+    ],
   },
 };
 

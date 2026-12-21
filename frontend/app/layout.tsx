@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
+import Header from "@/components/layout/Header";
+import Footer from "@/components/layout/Footer";
+import { FavoritesProvider } from "@/context/FavoritesContext";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -17,10 +20,20 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="fr">
-      <body className={inter.className}>
+  <html lang="fr">
+    <body
+      className={`${inter.className} flex min-h-screen flex-col bg-light-orange text-black`}
+    >
+    <FavoritesProvider>
+      <Header />
+
+      <main className="flex-1">
         {children}
-      </body>
-    </html>
+      </main>
+
+      <Footer />
+    </FavoritesProvider>
+    </body>
+  </html>
   );
 }
