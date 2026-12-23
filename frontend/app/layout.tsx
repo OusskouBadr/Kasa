@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
+
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import { FavoritesProvider } from "@/context/FavoritesContext";
+import { getAccountFavorites } from "@/lib/favorites";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -22,26 +24,31 @@ export const metadata: Metadata = {
   description: "Location de logements entre particuliers.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const account = await getAccountFavorites();
+
   return (
-  <html lang="fr">
-    <body
-      className={`${inter.className} flex min-h-screen flex-col bg-light-orange text-black`}
-    >
-    <FavoritesProvider>
-      <Header />
+    <html lang="fr">
+      <body
+        className={`${inter.className} flex min-h-screen flex-col bg-light-orange text-black`}
+      >
+        <FavoritesProvider
+          key={account ? `account-${account.userId}` : "guest"}
+          account={account}
+        >
+          <Header />
 
-      <main className="flex-1">
-        {children}
-      </main>
+          <main className="flex-1">
+            {children}
+          </main>
 
-      <Footer />
-    </FavoritesProvider>
-    </body>
-  </html>
+          <Footer />
+        </FavoritesProvider>
+      </body>
+    </html>
   );
 }

@@ -12,13 +12,14 @@ export default function FavoriteButton({
   title: string;
   favoritePage?: boolean;
 }) {
-  const { favorites, toggleFavorite } = useFavorites();
+  const { favorites, toggleFavorite, pending } = useFavorites();
   const isFavorite = favorites.includes(id);
 
   return (
     <button
       type="button"
       onClick={() => toggleFavorite(id)}
+      disabled={pending}
       aria-pressed={isFavorite}
       aria-label={`Favori : ${title}`}
       className={`absolute right-4 top-4 flex h-8 w-8 cursor-pointer items-center justify-center rounded-md ${
