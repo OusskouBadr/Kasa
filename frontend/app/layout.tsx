@@ -10,7 +10,15 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Kasa",
+  metadataBase: new URL(
+    process.env.SITE_URL ?? "http://localhost:3000"
+  ),
+
+  title: {
+    default: "Kasa",
+    template: "%s | Kasa",
+  },
+
   description: "Location de logements entre particuliers.",
 };
 
