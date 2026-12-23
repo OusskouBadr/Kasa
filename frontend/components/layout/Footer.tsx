@@ -7,8 +7,8 @@ export default function Footer() {
       <Image
         src="/images/logo-kasa.svg"
         alt="Kasa"
-        width={48}
-        height={52}
+        width={47}
+        height={54}
       />
 
       <p className="text-xs text-grey-dark">

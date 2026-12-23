@@ -115,8 +115,8 @@ export default async function Header() {
           <Image
             src="/images/logo-kasa.svg"
             alt="Kasa - Accueil"
-            width={48}
-            height={52}
+            width={47}
+            height={54}
           />
         </Link>
 
