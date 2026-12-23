@@ -13,6 +13,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     {
       url: siteUrl,
     },
+    {
+      url: `${siteUrl}/a-propos`,
+    },
     // Parcours les logements pour transformer chacun d'entre eux en une URL
     ...properties.map((property) => ({
       url: `${siteUrl}/logement/${property.slug}`,

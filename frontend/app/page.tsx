@@ -32,7 +32,9 @@ export default async function Home() {
         />
       </div>
 
-      <PropertyList properties={properties} />
+      <div id="logements">
+        <PropertyList properties={properties} />
+      </div>
 
       <HowItWorks />
     </section>
