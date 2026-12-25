@@ -38,6 +38,8 @@ export default function Carousel({
     return <p>Aucune photo disponible.</p>;
   }
 
+  const thumbnailCount = Math.min(pictures.length - 1, 4);
+
   return (
     <section
       aria-label={`Photos de ${title}`}
@@ -87,7 +89,17 @@ export default function Carousel({
       </div>
 
       {pictures.length > 1 && (
-        <div className="grid grid-cols-4 gap-2.5 md:h-[357px] md:grid-cols-2 md:auto-rows-fr">
+        <div
+          className={`grid gap-2.5 md:h-[357px] md:auto-rows-fr ${
+            thumbnailCount === 1
+              ? "grid-cols-1"
+              : thumbnailCount === 2
+                ? "grid-cols-2 md:grid-cols-1"
+                : thumbnailCount === 3
+                  ? "grid-cols-3 md:grid-cols-2"
+                  : "grid-cols-4 md:grid-cols-2"
+          }`}
+        >
           {pictures.slice(1, 5).map((picture, position) => (
             <button
               key={position}
@@ -103,7 +115,7 @@ export default function Carousel({
                 alt=""
                 fill
                 quality={90}
-                sizes="200px"
+                sizes={thumbnailCount <= 2 ? "900px" : "450px"}
                 className="object-cover"
               />
             </button>

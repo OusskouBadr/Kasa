@@ -1,6 +1,13 @@
 const path = require('path');
 const fs = require('fs');
 
+const allowedImages = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif'
+};
+
 async function uploadImage(req, res) {
   let multer;
   try {
@@ -8,22 +15,26 @@ async function uploadImage(req, res) {
   } catch (e) {
     return res.status(500).json({ error: 'Upload not available: missing dependency (multer)' });
   }
-  const uploadDir = path.join(__dirname, '..', 'public', 'uploads');
+  const uploadDir = path.join(__dirname, '..', 'data', 'uploads');
   try { fs.mkdirSync(uploadDir, { recursive: true }); } catch (_) {}
 
   const storage = multer.diskStorage({
     destination: function (req, file, cb) { cb(null, uploadDir); },
     filename: function (req, file, cb) {
-      const ext = path.extname(file && file.originalname ? file.originalname : '').toLowerCase();
+      const ext = allowedImages[file.mimetype];
       const base = Date.now() + '-' + Math.random().toString(16).slice(2, 10);
       cb(null, base + ext);
     }
   });
   const fileFilter = function (req, file, cb) {
-    if (file && file.mimetype && file.mimetype.startsWith('image/')) return cb(null, true);
-    cb(new Error('Only image files are allowed'));
+    if (file && Object.hasOwn(allowedImages, file.mimetype)) {
+      return cb(null, true);
+    }
+
+    cb(new Error('Invalid image format'));
   };
-  const upload = multer({ storage, fileFilter, limits: { fileSize: 10 * 1024 * 1024 } }).single('file');
+
+  const upload = multer({ storage, fileFilter, limits: { fileSize: 3 * 1024 * 1024 } }).single('file');
 
   upload(req, res, async function (err) {
     if (err) return res.status(400).json({ error: err.message });
@@ -73,7 +84,7 @@ async function uploadImage(req, res) {
 }
 
 async function deleteImages(req, res) {
-  const uploadDir = path.join(__dirname, '..', 'public', 'uploads');
+  const uploadDir = path.join(__dirname, '..', 'data', 'uploads');
   try { fs.mkdirSync(uploadDir, { recursive: true }); } catch (_) {}
 
   function toFilename(item) {

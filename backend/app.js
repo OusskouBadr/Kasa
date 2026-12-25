@@ -17,6 +17,11 @@ app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Rend accessibles les images stockées dans le dossier persistant.
+app.use('/uploads', express.static(
+  path.join(__dirname, 'data', 'uploads')
+));
+
 // Initialize database and expose via app.locals
 initialize().then((db) => {
   app.locals.db = db;

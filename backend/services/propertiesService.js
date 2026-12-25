@@ -96,8 +96,14 @@ async function createProperty(db, payload) {
   } = payload || {};
 
   if (!title) throw new Error('title is required');
-  let price = Number(price_per_night);
-  if (!Number.isFinite(price) || price <= 0) price = 80;
+  const price = Number(price_per_night);
+
+  if (!Number.isSafeInteger(price) || price < 1) {
+    throw Object.assign(
+      new Error('Invalid price per night'),
+      { status: 400 }
+    );
+  }
 
   const resolvedHostId = await ensureHost(db, host_id, host);
   if (!resolvedHostId) {

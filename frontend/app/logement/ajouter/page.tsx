@@ -1,8 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import {
+  createProperty,
+  uploadPropertyImage,
+} from "@/lib/propertyActions";
 import Image from "next/image";
 import Link from "next/link";
+
 
 const equipments = [
   "Micro-Ondes",
@@ -72,7 +78,7 @@ function PhotoInput({
           id={id}
           name={id}
           type="file"
-          accept="image/*"
+          accept="image/jpeg,image/png,image/webp,image/gif"
           className="peer sr-only"
           onChange={(event) =>
             setFileName(event.target.files?.[0]?.name ?? "")
@@ -109,6 +115,8 @@ export default function AddPropertyPage() {
   const [customCategories, setCustomCategories] = useState<string[]>([]);
   const [newCategory, setNewCategory] = useState("");
   const [message, setMessage] = useState("");
+  const [pending, setPending] = useState(false);
+  const router = useRouter();
 
   // Sélectionne ou désélectionne une catégorie.
   function toggleCategory(category: string) {
@@ -134,6 +142,82 @@ export default function AddPropertyPage() {
     setNewCategory("");
   }
 
+  // Récupère les données du formulaire et crée le logement.
+async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  event.preventDefault();
+
+  if (pending) return;
+
+  const formData = new FormData(event.currentTarget);
+
+  setPending(true);
+  setMessage("");
+
+  try {
+    const coverFile = formData.get("cover");
+
+    if (!(coverFile instanceof File) || !coverFile.size) {
+      throw new Error("Veuillez ajouter une image de couverture.");
+    }
+
+    // Vérifie toutes les images avant de commencer les envois.
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+
+    for (const value of formData.values()) {
+      if (!(value instanceof File) || value.size === 0) continue;
+
+      if (!allowedTypes.includes(value.type)) {
+        throw new Error(`Format non autorisé pour ${value.name} (JPEG, PNG, WebP ou GIF).`);
+      }
+
+      if (value.size > 3 * 1024 * 1024) {
+        throw new Error(`L'image ${value.name} dépasse 3 Mo.`);
+      }
+    }
+
+    const cover = await uploadPropertyImage(coverFile);
+
+    const pictures = [cover];
+
+    for (let index = 0; index < imageCount; index++) {
+      const file = formData.get(`picture-${index}`);
+
+      if (file instanceof File && file.size > 0) {
+        pictures.push(await uploadPropertyImage(file));
+      }
+    }
+
+    const hostFile = formData.get("hostPicture");
+
+    const hostPicture =
+      hostFile instanceof File && hostFile.size > 0
+        ? await uploadPropertyImage(hostFile)
+        : undefined;
+
+    const slug = await createProperty({
+      title: String(formData.get("title")),
+      description: String(formData.get("description")),
+      location: `${formData.get("postalCode")} ${formData.get("location")}`,
+      price_per_night: Number(formData.get("price_per_night")),
+      cover,
+      pictures,
+      equipments: formData.getAll("equipments").map(String),
+      tags: selectedCategories,
+      hostName: String(formData.get("hostName")),
+      hostPicture,
+    });
+
+    router.push(`/logement/${slug}`);
+
+  } catch (error) {
+    setMessage(
+      error instanceof Error ? error.message : "Une erreur est survenue."
+    );
+  } finally {
+    setPending(false);
+  }
+}
+
   return (
     <section className="mx-auto w-full max-w-[1160px] px-4 pb-16 pt-10 md:px-6">
 
@@ -153,11 +237,10 @@ export default function AddPropertyPage() {
 
       <form
         className="mt-10"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setMessage("L'enregistrement du logement n'est pas encore activé.");
-        }}
+        onSubmit={handleSubmit}
+        aria-busy={pending}
       >
+        <fieldset disabled={pending} className="min-w-0">
 
         {/* Titre de la page et bouton */}
         <div className="mb-10 flex items-center justify-between gap-4">
@@ -168,9 +251,10 @@ export default function AddPropertyPage() {
 
           <button
             type="submit"
-            className="shrink-0 cursor-pointer rounded-[10px] bg-main-red px-6 py-2 text-sm text-white hover:bg-dark-orange"
+            disabled={pending}
+            className="shrink-0 cursor-pointer rounded-[10px] bg-main-red px-6 py-2 text-sm text-white hover:bg-dark-orange disabled:cursor-wait disabled:opacity-60"
           >
-            Ajouter
+            {pending ? "Enregistrement…" : "Ajouter"}
           </button>
 
         </div>
@@ -324,7 +408,7 @@ export default function AddPropertyPage() {
         </div>
 
         {/* Deuxième ligne */}
-        <div className="mt-10 grid items-start gap-6 md:grid-cols-2">
+        <div className="mt-10 grid items-stretch gap-6 md:grid-cols-2">
 
           {/* Équipements */}
           <div className={`${cardClass} lg:py-20`}>
@@ -359,81 +443,102 @@ export default function AddPropertyPage() {
 
           </div>
 
-          {/* Catégories */}
-          <div className={`${cardClass} space-y-5 lg:py-16`}>
+          <div className="space-y-6">
+            {/* Catégories */}
+            <div className={`${cardClass} space-y-5 lg:py-16`}>
 
-            <h2 className="text-sm font-medium">
-              Catégories
-            </h2>
+              <h2 className="text-sm font-medium">
+                Catégories
+              </h2>
 
-            <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2">
 
-              {[...categories, ...customCategories].map((category) => (
-                <button
-                  key={category}
-                  type="button"
-                  aria-pressed={selectedCategories.includes(category)}
-                  onClick={() => toggleCategory(category)}
-                  className={`cursor-pointer rounded-md px-4 py-2 text-xs ${
-                    selectedCategories.includes(category)
-                      ? "bg-main-red text-white"
-                      : "bg-grey-light text-grey-dark"
-                  }`}
-                >
-                  {category}
-                </button>
-              ))}
-
-            </div>
-
-            <div className="flex flex-col gap-2">
-
-              <label htmlFor="newCategory" className="text-sm">
-                Ajouter une catégorie personnalisée
-              </label>
-
-              <div className="flex items-center gap-2">
-
-                <input
-                  id="newCategory"
-                  type="text"
-                  value={newCategory}
-                  onChange={(event) =>
-                    setNewCategory(event.target.value)
-                  }
-                  placeholder="Nouveau tag"
-                  className={inputClass}
-                />
-
-                <button
-                  type="button"
-                  onClick={addCategory}
-                  aria-label="Ajouter la catégorie"
-                  className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-md bg-main-red hover:bg-dark-orange"
-                >
-                  <Image
-                    src="/icons/plus.svg"
-                    alt=""
-                    width={16}
-                    height={16}
-                    className="invert"
-                  />
-                </button>
+                {[...categories, ...customCategories].map((category) => (
+                  <button
+                    key={category}
+                    type="button"
+                    aria-pressed={selectedCategories.includes(category)}
+                    onClick={() => toggleCategory(category)}
+                    className={`cursor-pointer rounded-md px-4 py-2 text-xs ${
+                      selectedCategories.includes(category)
+                        ? "bg-main-red text-white"
+                        : "bg-grey-light text-grey-dark"
+                    }`}
+                  >
+                    {category}
+                  </button>
+                ))}
 
               </div>
 
+              <div className="flex flex-col gap-2">
+
+                <label htmlFor="newCategory" className="text-sm">
+                  Ajouter une catégorie personnalisée
+                </label>
+
+                <div className="flex items-center gap-2">
+
+                  <input
+                    id="newCategory"
+                    type="text"
+                    value={newCategory}
+                    onChange={(event) =>
+                      setNewCategory(event.target.value)
+                    }
+                    placeholder="Nouveau tag"
+                    className={inputClass}
+                  />
+
+                  <button
+                    type="button"
+                    onClick={addCategory}
+                    aria-label="Ajouter la catégorie"
+                    className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-md bg-main-red hover:bg-dark-orange"
+                  >
+                    <Image
+                      src="/icons/plus.svg"
+                      alt=""
+                      width={16}
+                      height={16}
+                      className="invert"
+                    />
+                  </button>
+
+                </div>
+
+              </div>
+
+              <button
+                type="button"
+                onClick={addCategory}
+                className="cursor-pointer text-sm text-main-red hover:underline"
+              >
+                + Ajouter un tag
+              </button>
+
             </div>
 
-            <button
-              type="button"
-              onClick={addCategory}
-              className="cursor-pointer text-sm text-main-red hover:underline"
-            >
-              + Ajouter un tag
-            </button>
+            {/* Prix du logement */}
+            <div className={`${cardClass} space-y-2`}>
+              <label htmlFor="price_per_night" className="text-sm">
+                Prix par nuit (€)
+              </label>
 
+              <input
+                id="price_per_night"
+                name="price_per_night"
+                type="number"
+                min={1}
+                step={1}
+                placeholder="Ex : 120"
+                required
+                className={inputClass}
+              />
+            </div>
           </div>
         </div>
+        </fieldset>
       </form>
     </section>
   );

@@ -41,6 +41,9 @@ async function update(req, res) {
   const db = req.app.locals.db;
   try {
     const allowAdminRole = req.user && req.user.role === 'admin';
+    if (!allowAdminRole && Object.hasOwn(req.body || {}, 'role')) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
     const updated = await updateUser(db, req.params.id, req.body || {}, { allowAdminRole });
     res.json(updated);
   } catch (e) {

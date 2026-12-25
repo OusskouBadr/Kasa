@@ -38,6 +38,6 @@ router.get('/users/:id/favorites', requireSelfOrAdmin('id'), favorites.listForUs
 router.post('/uploads/image', requireRole(['owner','admin']), uploads.uploadImage);
 
 // Delete one or multiple uploaded images by filename or URL
-router.delete('/uploads/images', requireRole(['owner','admin']), uploads.deleteImages);
+router.delete('/uploads/images', requireAdmin, uploads.deleteImages);
 
 module.exports = router;

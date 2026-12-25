@@ -23,14 +23,6 @@ export default function Collapse({
       >
         {title}
 
-        <span
-          aria-hidden="true"
-          className={`transition-transform ${
-            open ? "rotate-180" : ""
-          }`}
-        >
-          ⌄
-        </span>
       </button>
 
       <div

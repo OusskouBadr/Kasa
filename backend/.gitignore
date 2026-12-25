@@ -1,2 +1,5 @@
 node_modules
 .idea
+
+data/uploads/
+data/kasa.sqlite3*
