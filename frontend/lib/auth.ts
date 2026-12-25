@@ -75,6 +75,15 @@ export async function login(
   return authenticate("login", { email, password });
 }
 
+// Supprime le cookie JWT pour déconnecter l'utilisateur.
+export async function logout() {
+  const cookieStore = await cookies();
+
+  cookieStore.delete("kasa_token");
+
+  redirect("/connexion");
+}
+
 // Création d'un nouveau compte.
 export async function register(
   _state: AuthState,
@@ -108,11 +117,44 @@ export async function register(
   });
 }
 
-// Supprime le cookie JWT pour déconnecter l'utilisateur.
-export async function logout() {
+// Permet à un client de devenir propriétaire.
+export async function becomeOwner(): Promise<AuthState> {
   const cookieStore = await cookies();
+  const token = cookieStore.get("kasa_token")?.value;
 
-  cookieStore.delete("kasa_token");
+  if (!token) redirect("/connexion");
 
-  redirect("/connexion");
+  try {
+    const response = await fetch(
+      `${process.env.AUTH_URL}/become-owner`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    if (!response.ok) {
+      return { error: "Impossible de devenir propriétaire." };
+    }
+
+    const { token: newToken }: AuthResponse = await response.json();
+
+    if (!newToken) {
+      return { error: "Le nouveau token est invalide." };
+    }
+
+    cookieStore.set("kasa_token", newToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 7,
+    });
+  } catch {
+    return { error: "Impossible de contacter le serveur." };
+  }
+
+  redirect("/logement/ajouter");
 }

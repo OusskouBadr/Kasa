@@ -1,11 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
-import { cookies } from "next/headers";
+import { getSession } from "@/lib/session";
 import { logout } from "@/lib/auth";
 
 export default async function Header() {
-  const cookieStore = await cookies();
-  const hasSession = Boolean(cookieStore.get("kasa_token")?.value);
+  const user = await getSession();
+  const hasSession = Boolean(user);
 
   return (
     <header className="w-full">

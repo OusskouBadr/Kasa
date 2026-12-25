@@ -84,6 +84,30 @@ async function resetPassword(db, { token, password }) {
   return { ok: true };
 }
 
+// Transforme un client en propriétaire et renouvelle son JWT.
+async function becomeOwner(db, userId) {
+  await db.runAsync(
+    "UPDATE users SET role = 'owner' WHERE id = ? AND role = 'client'",
+    [userId]
+  );
+
+  const user = await db.getAsync(
+    'SELECT id, name, email, picture, role FROM users WHERE id = ?',
+    [userId]
+  );
+
+  if (!user) {
+    const err = new Error('User not found');
+    err.status = 404;
+    throw err;
+  }
+
+  return {
+    token: signToken(user),
+    user
+  };
+}
+
 module.exports = {
   register,
   login,
@@ -92,4 +116,5 @@ module.exports = {
   hashPassword,
   verifyPassword,
   signToken,
+  becomeOwner,
 };

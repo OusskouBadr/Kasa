@@ -1,4 +1,10 @@
-const { register, login, requestPasswordReset, resetPassword } = require('../services/authService');
+const {
+  register,
+  login,
+  requestPasswordReset,
+  resetPassword,
+  becomeOwner
+} = require('../services/authService');
 
 function statusFromError(e) {
   if (e && e.status) return e.status;
@@ -45,4 +51,21 @@ async function doResetPassword(req, res) {
   }
 }
 
-module.exports = { doRegister, doLogin, doRequestReset, doResetPassword };
+async function doBecomeOwner(req, res) {
+  const db = req.app.locals.db;
+
+  try {
+    const result = await becomeOwner(db, req.user.id);
+    res.status(200).json(result);
+  } catch (e) {
+    res.status(statusFromError(e)).json({ error: e.message });
+  }
+}
+
+module.exports = {
+  doRegister,
+  doLogin,
+  doRequestReset,
+  doResetPassword,
+  doBecomeOwner
+};
